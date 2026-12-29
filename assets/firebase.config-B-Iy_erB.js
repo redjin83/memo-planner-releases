@@ -1,0 +1,1 @@
+var e={apiKey:`AIzaSyBARRWBbeNJD8GVliFkeUNPldWjLbjzHfg`,authDomain:`ohaban-memo.firebaseapp.com`,projectId:`ohaban-memo`,storageBucket:`ohaban-memo.firebasestorage.app`,messagingSenderId:`836946502281`,appId:`1:836946502281:web:49bcfa1e2ab672282c5c58`};export{e as config};
