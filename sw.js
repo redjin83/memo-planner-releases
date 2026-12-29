@@ -39,3 +39,14 @@ async function asset(request) {
   if (fresh.ok) await cache.put(request, fresh.clone());
   return fresh;
 }
+
+// 알림. Apps Script(server/alerts.gs)가 보낸 제목과 글을 그대로 보여 준다.
+self.addEventListener('push', (e) => {
+  let note = {};
+  try { note = e.data.json().data ?? {}; } catch { /* 글이 없는 알림 */ }
+  e.waitUntil(self.registration.showNotification(note.title || '오하반 메모', { body: note.body || '', icon: './icon-192.png', tag: note.title }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((open) => (open[0] ? open[0].focus() : self.clients.openWindow(PAGE))));
+});
