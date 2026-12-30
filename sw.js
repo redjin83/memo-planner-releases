@@ -7,7 +7,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     const files = await (await fetch('./files.json', { cache: 'no-store' })).json();
-    await cache.addAll([PAGE, ...files.map((f) => new URL(f, PAGE).href)]);
+    await cache.addAll([new Request(PAGE, { cache: 'no-cache' }), ...files.map((f) => new URL(f, PAGE).href)]);
   })());
 });
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
@@ -18,18 +18,24 @@ self.addEventListener('fetch', (e) => {
   if (e.request.mode === 'navigate') return e.respondWith(page(e.request));
   if (url.pathname.includes('/assets/')) e.respondWith(asset(e.request));
 });
-/** 화면은 새것이 먼저. 3초 안에 안 오면 기기에 둔 것으로 연다. */
+/** 기기에 둔 것으로 바로 연다. 새것인지는 화면이 뜬 뒤 main.ts가 물어본다. */
 async function page(request) {
+  const kept = await (await caches.open(CACHE)).match(PAGE);
+  return kept ?? fetch(request).catch(() => Response.error());
+}
+self.addEventListener('message', (e) => {
+  if (e.data === 'check') e.waitUntil(renew().then((changed) => { if (changed) e.source.postMessage('new'); }).catch(() => {}));
+});
+/** 새 화면이 있으면 딸린 파일까지 다 받은 뒤에 바꿔 둔다 */
+async function renew() {
   const cache = await caches.open(CACHE);
-  try {
-    // 브라우저가 10분 동안 기억하는 옛 화면을 쓰지 않고 늘 새것인지 물어본다
-    const fresh = await fetch(request, { cache: 'no-cache', signal: AbortSignal.timeout(3000) });
-    if (!fresh.ok) throw new Error(String(fresh.status));
-    await cache.put(PAGE, fresh.clone());
-    return fresh;
-  } catch {
-    return (await cache.match(PAGE)) ?? Response.error();
-  }
+  const fresh = await fetch(PAGE, { cache: 'no-cache' }), kept = await cache.match(PAGE);
+  if (!fresh.ok) return false;
+  if (kept && await kept.text() === await fresh.clone().text()) return false;
+  const files = await (await fetch('./files.json', { cache: 'no-store' })).json();
+  for (const f of files) { const url = new URL(f, PAGE).href; if (!await cache.match(url)) await cache.add(url); }
+  await cache.put(PAGE, fresh);
+  return true;
 }
 /** 이름에 내용의 지문이 들어 있어 바뀌지 않는다 */
 async function asset(request) {
