@@ -22,7 +22,8 @@ self.addEventListener('fetch', (e) => {
 async function page(request) {
   const cache = await caches.open(CACHE);
   try {
-    const fresh = await fetch(request, { signal: AbortSignal.timeout(3000) });
+    // 브라우저가 10분 동안 기억하는 옛 화면을 쓰지 않고 늘 새것인지 물어본다
+    const fresh = await fetch(request, { cache: 'no-cache', signal: AbortSignal.timeout(3000) });
     if (!fresh.ok) throw new Error(String(fresh.status));
     await cache.put(PAGE, fresh.clone());
     return fresh;
