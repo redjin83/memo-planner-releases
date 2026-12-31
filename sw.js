@@ -51,7 +51,7 @@ async function asset(request) {
 self.addEventListener('push', (e) => {
   let note = {};
   try { note = e.data.json().data ?? {}; } catch { /* 글이 없는 알림 */ }
-  e.waitUntil(self.registration.showNotification(note.title || '오하반 메모', { body: note.body || '', icon: './icon-192.png', tag: note.title }));
+  e.waitUntil(self.registration.showNotification(note.title || '오하반 메모', { body: note.body || '', icon: './icon-192.png', tag: note.title || '오하반 메모', renotify: true }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
